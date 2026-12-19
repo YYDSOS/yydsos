@@ -1,0 +1,53 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'com.minimundo.next'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId "com.minimundo.next"
+        minSdk 21
+        // 刻意保持 28：克隆进程与目标同 uid/同进程，系统按调用方 targetSdk 施加
+        // 的运行时限制（后台广播、前台服务启动、存储沙箱、PendingIntent 可变性）
+        // 会直接落到目标 app 身上。升到 31+ 等于替所有目标改变行为，兼容性反而
+        // 下降；宿主自身的现代 API 适配在代码里逐项处理。
+        targetSdk 28
+        versionCode 1
+        versionName "1.0-next"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    testOptions {
+        // 纯逻辑单测不依赖真机框架实现；未实现的 android.* 方法返回默认值，
+        // 避免测试为了一个无关的 framework 调用整体失败。
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        // 虚拟化引擎的实现前提就是反射非 SDK 接口；targetSdk 28 也是刻意选择
+        // （见 defaultConfig）。这两条不是缺陷，且本项目不通过 Play 分发。
+        disable 'BlockedPrivateApi', 'ExpiredTargetSdkVersion'
+    }
+}
+
+dependencies {
+    compileOnly files('libs/unsafe-stub.jar')
+    // 单测源码同样引用 sun.misc.Unsafe（JVM 上由 jdk.unsupported 提供真实实现），
+    // 仅编译期需要桩。
+    testCompileOnly files('libs/unsafe-stub.jar')
+    testImplementation 'junit:junit:4.13.2'
+}

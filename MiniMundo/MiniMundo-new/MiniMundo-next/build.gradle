@@ -1,0 +1,4 @@
+// 顶层构建脚本：只声明插件。
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
